@@ -1,0 +1,288 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/satya928/agenity-asdlc/schemas/stage_packet_schema.json",
+  "title": "ASDLC Stage Packet",
+  "description": "Universal contract emitted by every ASDLC stage agent. Defined in ASDLC v2 Unified Master Specification, Section 4.",
+  "version": "1.0.0",
+  "type": "object",
+  "required": [
+    "packet_id", "packet_version", "project_id", "run_id",
+    "stage_id", "agent_id", "agent_did", "timestamp_utc",
+    "status", "objective", "confidence", "effective_confidence",
+    "inputs", "artifacts", "dependencies"
+  ],
+  "properties": {
+    "packet_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique identifier for this packet instance."
+    },
+    "packet_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "Semantic version. Increments on every update to this packet.",
+      "example": "1.2.0"
+    },
+    "project_id": {
+      "type": "string",
+      "description": "Links to the Prime Orchestrator's project record."
+    },
+    "run_id": {
+      "type": "string",
+      "description": "Unique identifier for this ASDLC project run."
+    },
+    "stage_id": {
+      "type": "string",
+      "enum": ["requirements", "architecture", "development", "test", "deploy", "monitor"],
+      "description": "Which SDLC stage this packet belongs to."
+    },
+    "agent_id": {
+      "type": "string",
+      "description": "Identifier of the agent that produced this packet.",
+      "example": "arch_agent_01"
+    },
+    "agent_did": {
+      "type": "string",
+      "pattern": "^did:agenity:.*$",
+      "description": "Agenity Decentralised Identifier — links to Paper 1 identity registry.",
+      "example": "did:agenity:0x1a2b3c..."
+    },
+    "domain_profile_id": {
+      "type": "string",
+      "description": "Domain profile loaded at run spawn time.",
+      "example": "fintech_api"
+    },
+    "timestamp_utc": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 UTC timestamp of this packet version."
+    },
+    "status": {
+      "type": "string",
+      "enum": ["draft", "provisional", "confirmed", "frozen", "superseded", "failed", "rolled_back"],
+      "description": "Packet lifecycle state. See Section 4.2 for state transition rules."
+    },
+    "objective": {
+      "type": "string",
+      "description": "What this stage was trying to achieve in this run.",
+      "maxLength": 500
+    },
+    "summary": {
+      "type": "string",
+      "description": "2-3 sentence description of current output.",
+      "maxLength": 1000
+    },
+    "inputs": {
+      "type": "array",
+      "description": "Upstream packets this packet was built against. Version declaration is mandatory.",
+      "items": {
+        "type": "object",
+        "required": ["source_packet_id", "source_stage", "source_version", "confidence_used"],
+        "properties": {
+          "source_packet_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source_stage": {
+            "type": "string"
+          },
+          "source_version": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d+\\.\\d+$",
+            "description": "CRITICAL: exact version of the upstream packet used. See State Consistency Model (Section 6)."
+          },
+          "confidence_used": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Confidence of the upstream packet at the time this agent read it."
+          }
+        }
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "description": "Outputs produced by this stage agent.",
+      "items": {
+        "type": "object",
+        "required": ["artifact_id", "artifact_type", "artifact_uri", "artifact_hash"],
+        "properties": {
+          "artifact_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "artifact_type": {
+            "type": "string",
+            "enum": [
+              "requirement_doc", "arch_spec", "arch_decision", "code_module",
+              "test_contract", "test_result", "deploy_config", "monitor_slo",
+              "gate_score", "playbook_seed", "conflict_record", "resolution_record"
+            ]
+          },
+          "artifact_uri": {
+            "type": "string",
+            "description": "URI to artifact content in off-chain storage.",
+            "example": "offchain://artifact/arch_doc_01"
+          },
+          "artifact_hash": {
+            "type": "string",
+            "pattern": "^sha256:[a-f0-9]{64}$",
+            "description": "SHA-256 hash of artifact content for integrity verification."
+          }
+        }
+      }
+    },
+    "assumptions": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Assumptions this agent made while producing this packet."
+    },
+    "unresolved_risks": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Known risks that remain open. Contributes to gate score X (risk penalty)."
+    },
+    "dependencies": {
+      "type": "array",
+      "description": "Upstream stages this packet depends on.",
+      "items": {
+        "type": "object",
+        "required": ["dependency_stage", "dependency_type", "min_confidence"],
+        "properties": {
+          "dependency_stage": { "type": "string" },
+          "dependency_type": {
+            "type": "string",
+            "enum": ["hard", "soft"],
+            "description": "hard = blocks start; soft = may proceed provisionally"
+          },
+          "required_fields": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "min_confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Minimum upstream confidence required before this agent proceeds."
+          }
+        }
+      }
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "This agent's own confidence in its output. Range 0.0–1.0."
+    },
+    "effective_confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Computed: local_confidence × min(all hard upstream input confidences). See Section 4.3."
+    },
+    "confidence_tier": {
+      "type": "string",
+      "enum": ["SPECULATIVE", "PROVISIONAL", "WORKING", "FINAL"],
+      "description": "Derived from effective_confidence. SPECULATIVE=0–0.44, PROVISIONAL=0.45–0.74, WORKING=0.75–0.89, FINAL=0.90–1.00"
+    },
+    "quality_signals": {
+      "type": "object",
+      "properties": {
+        "coherence":    { "type": "number", "minimum": 0, "maximum": 1 },
+        "completeness": { "type": "number", "minimum": 0, "maximum": 1 },
+        "risk_exposure":{ "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "rollback_hint": {
+      "type": "string",
+      "description": "Human-readable description of what to revert to if this packet fails."
+    },
+    "rollback_target_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "Specific prior packet version to revert to on failure."
+    },
+    "next_recommended_actions": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Guidance for downstream agents based on current state."
+    },
+    "human_checkpoint_required": {
+      "type": "boolean",
+      "description": "Whether this packet triggers a mandatory human checkpoint. See Section 13."
+    },
+    "ledger_anchor_required": {
+      "type": "boolean",
+      "description": "Whether this packet event should be anchored to the Agenity ledger. See Section 15."
+    },
+    "scb_event_ids": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "SCB event IDs that produced or updated this packet version."
+    }
+  },
+  "examples": [
+    {
+      "packet_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+      "packet_version": "1.2.0",
+      "project_id": "proj_payment_api_001",
+      "run_id": "run_2026_04_18_01",
+      "stage_id": "architecture",
+      "agent_id": "arch_agent_01",
+      "agent_did": "did:agenity:0xabc123",
+      "domain_profile_id": "fintech_api",
+      "timestamp_utc": "2026-04-18T12:00:00Z",
+      "status": "provisional",
+      "objective": "Design payment API architecture for 3 bounded contexts",
+      "summary": "Provisional event-driven microservice design. JWT auth, webhook routing isolated in dedicated context. Pool sizing TBD.",
+      "inputs": [
+        {
+          "source_packet_id": "req_pkt_007",
+          "source_stage": "requirements",
+          "source_version": "1.3.0",
+          "confidence_used": 0.88
+        }
+      ],
+      "artifacts": [
+        {
+          "artifact_id": "arch_doc_01",
+          "artifact_type": "arch_spec",
+          "artifact_uri": "offchain://artifact/arch_doc_01",
+          "artifact_hash": "sha256:abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890"
+        }
+      ],
+      "assumptions": [
+        "Webhook support required",
+        "Three payment providers in scope"
+      ],
+      "unresolved_risks": [
+        "Webhook routing boundary may overlap payment core"
+      ],
+      "dependencies": [
+        {
+          "dependency_stage": "requirements",
+          "dependency_type": "hard",
+          "required_fields": ["auth_flow", "error_model"],
+          "min_confidence": 0.75
+        }
+      ],
+      "confidence": 0.78,
+      "effective_confidence": 0.69,
+      "confidence_tier": "PROVISIONAL",
+      "quality_signals": {
+        "coherence": 0.74,
+        "completeness": 0.63,
+        "risk_exposure": 0.41
+      },
+      "rollback_hint": "Revert to architecture v1.0 monolith design",
+      "rollback_target_version": "1.0.0",
+      "next_recommended_actions": [
+        "Dev may begin interface skeletons against provisional design",
+        "Test may start happy-path contract cases"
+      ],
+      "human_checkpoint_required": false,
+      "ledger_anchor_required": true,
+      "scb_event_ids": ["evt_9001", "evt_9004"]
+    }
+  ]
+}

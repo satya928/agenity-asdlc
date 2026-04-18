@@ -1,0 +1,136 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/satya928/agenity-asdlc/schemas/domain_profile_schema.json",
+  "title": "ASDLC Domain Profile",
+  "description": "Loaded by Prime Orchestrator at run spawn to customise gates, checkpoints, and rules per domain. Defined in ASDLC v2 Section 12.",
+  "version": "1.0.0",
+  "type": "object",
+  "required": ["domain_profile_id", "display_name"],
+  "properties": {
+    "domain_profile_id": {
+      "type": "string",
+      "description": "Unique identifier for this profile.",
+      "examples": ["general", "fintech_api", "healthcare_saas", "gaming_studio", "enterprise_internal", "startup_mvp"]
+    },
+    "display_name": {
+      "type": "string",
+      "example": "Healthcare SaaS"
+    },
+    "required_checkpoints": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "scope_signoff", "architecture_signoff", "privacy_review",
+          "security_signoff", "preprod_gate", "release_approval",
+          "critical_rollback", "budget_overrun"
+        ]
+      },
+      "description": "Mandatory human checkpoints for this domain. Always includes global 7 hard-coded checkpoints; this adds domain-specific ones."
+    },
+    "gate_weight_overrides": {
+      "type": "object",
+      "description": "Overrides default gate score weights for this domain. Weights must still sum to 1.0 including unchanged defaults.",
+      "properties": {
+        "requirement_clarity":    { "type": "number", "minimum": 0, "maximum": 1 },
+        "architecture_coherence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "policy_compliance":      { "type": "number", "minimum": 0, "maximum": 1 },
+        "test_readiness":         { "type": "number", "minimum": 0, "maximum": 1 },
+        "deploy_safety":          { "type": "number", "minimum": 0, "maximum": 1 },
+        "monitor_completeness":   { "type": "number", "minimum": 0, "maximum": 1 },
+        "risk_penalty":           { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "convergence_overrides": {
+      "type": "object",
+      "description": "Override default convergence thresholds for stricter or faster delivery.",
+      "properties": {
+        "stability_cycles": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Number of consecutive stable cycles required before freeze. Default: 3."
+        },
+        "min_freeze_score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Minimum gate score required to freeze a stage. Default: 0.90."
+        },
+        "max_reconciliation_loops": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Max conflict reconciliation loops before stall escalation. Default: 5."
+        }
+      }
+    },
+    "compliance_rules": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Domain-specific compliance rules injected into CADEX policy engine.",
+      "examples": [["hipaa_logging_controls", "pii_masking_required", "audit_log_retention_7yr"]]
+    },
+    "forbidden_patterns": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Anti-patterns CADEX will flag and block if detected in any artifact.",
+      "examples": [["unencrypted_patient_payloads", "production_debug_logging"]]
+    },
+    "required_agents": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["security", "compliance", "data_model", "ux", "api_contract", "cost_opt"]
+      },
+      "description": "Optional domain agents that become mandatory for this profile."
+    },
+    "attention_routing_overrides": {
+      "type": "object",
+      "description": "Override default channel subscriptions for specific agents in this domain.",
+      "additionalProperties": {
+        "type": "array",
+        "items": { "type": "string" }
+      },
+      "example": {
+        "compliance": ["all"]
+      }
+    }
+  },
+  "examples": [
+    {
+      "domain_profile_id": "healthcare_saas",
+      "display_name": "Healthcare SaaS",
+      "required_checkpoints": ["scope_signoff", "privacy_review", "security_signoff", "preprod_gate", "release_approval"],
+      "gate_weight_overrides": {
+        "policy_compliance": 0.25,
+        "deploy_safety": 0.20,
+        "test_readiness": 0.25
+      },
+      "convergence_overrides": {
+        "stability_cycles": 5,
+        "min_freeze_score": 0.92
+      },
+      "compliance_rules": ["hipaa_logging_controls", "pii_masking_required", "audit_log_retention_7yr"],
+      "forbidden_patterns": ["unencrypted_patient_payloads", "production_debug_logging", "third_party_analytics_on_pii"],
+      "required_agents": ["compliance", "security"],
+      "attention_routing_overrides": {
+        "compliance": ["all"]
+      }
+    },
+    {
+      "domain_profile_id": "startup_mvp",
+      "display_name": "Startup MVP",
+      "required_checkpoints": ["scope_signoff", "release_approval"],
+      "gate_weight_overrides": {
+        "architecture_coherence": 0.20,
+        "test_readiness": 0.30
+      },
+      "convergence_overrides": {
+        "stability_cycles": 2,
+        "min_freeze_score": 0.82
+      },
+      "compliance_rules": [],
+      "forbidden_patterns": [],
+      "required_agents": []
+    }
+  ]
+}

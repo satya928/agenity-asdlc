@@ -1,0 +1,60 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it using the metadata below."
+type: report
+
+title: "ASDLC v2: A Real-Time Multi-Agent Architecture for Software Delivery Using Versioned Stage Packets, Shared Context Bus Coordination, and Convergence-Guaranteed Parallel Execution"
+
+authors:
+  - family-names: Chirravuri
+    given-names: Sastry
+    orcid: "https://orcid.org/0009-0005-5084-736X"
+    email: satyavenkat928@gmail.com
+
+date-released: "2026-04-18"
+version: "1.0"
+license: CC-BY-4.0
+
+doi: REPLACE_WITH_YOUR_ASDLC_DOI
+url: "https://doi.org/REPLACE_WITH_YOUR_ASDLC_DOI"
+repository-code: "https://github.com/satya928"
+
+abstract: >
+  This paper introduces ASDLC (Agentic Software Development Life Cycle) v2 — a formal
+  architecture for autonomous, parallel, multi-agent software delivery built on the Agenity
+  persistent agent infrastructure. The core contribution is Co-evolutionary Agent Execution
+  (CAE), a coordination model where all specialist agents work simultaneously through a Shared
+  Context Bus (SCB) with append-only event-sourced state, confidence-weighted versioned Stage
+  Packets, channel-based Attention Routing, and a formal Convergence Protocol with deterministic
+  freeze conditions. The specification includes 20 formal sections covering the Stage Packet schema,
+  SCB protocol, State Consistency Model, Attention Routing Layer, Convergence Protocol, CADEX
+  Control Plane, Gate Score formula, Conflict Arbitration, Domain Adapter Layer, and Benchmark
+  Framework.
+
+keywords:
+  - multi-agent systems
+  - software delivery automation
+  - agentic AI
+  - autonomous agents
+  - parallel agent execution
+  - shared context bus
+  - stage packet
+  - confidence propagation
+  - convergence protocol
+  - event sourcing
+  - SDLC automation
+  - agent orchestration
+  - CADEX
+  - co-evolutionary execution
+  - Agenity
+
+references:
+  - type: report
+    title: "Agenity: Infrastructure for Persistent Autonomous Agents with Identity, Memory, Skills, and Lineage"
+    authors:
+      - family-names: Chirravuri
+        given-names: Sastry
+        orcid: "https://orcid.org/0009-0005-5084-736X"
+    doi: REPLACE_WITH_PAPER1_DOI
+    url: "https://zenodo.org/records/19457200"
+    year: 2026
+    notes: "Agenity Research Series, Paper 1 — foundation this paper builds on"

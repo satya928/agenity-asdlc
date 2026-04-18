@@ -1,0 +1,129 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/satya928/agenity-asdlc/schemas/scb_event_envelope.json",
+  "title": "ASDLC SCB Event Envelope",
+  "description": "Every message on the Shared Context Bus uses this envelope. Defined in ASDLC v2 Section 5.",
+  "version": "1.0.0",
+  "type": "object",
+  "required": [
+    "event_id", "event_type", "project_id", "run_id",
+    "from_agent", "channel", "timestamp_utc", "priority"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Immutable unique ID. Used for ledger anchoring."
+    },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "SIGNAL", "BROADCAST", "CONFLICT", "RESOLUTION",
+        "DEPENDENCY_UPDATE", "CONFIRM", "FREEZE", "GATE",
+        "ESCALATION", "CHECKPOINT_REQUEST"
+      ],
+      "description": "Message class. See Section 5.3 for each type's semantics."
+    },
+    "project_id": { "type": "string" },
+    "run_id": { "type": "string" },
+    "from_agent": {
+      "type": "string",
+      "enum": ["req", "arch", "dev", "test", "deploy", "monitor", "cadex", "orchestrator",
+               "security", "compliance", "data_model", "ux", "api_contract", "cost_opt"]
+    },
+    "to": {
+      "oneOf": [
+        { "type": "string", "enum": ["broadcast", "cadex"] },
+        { "type": "array", "items": { "type": "string" } }
+      ],
+      "description": "'broadcast' = all subscribed agents. 'cadex' = CADEX only. Array = specific agents."
+    },
+    "channel": {
+      "type": "string",
+      "description": "SCB topic channel. Agents receive only events on subscribed channels.",
+      "examples": [
+        "requirements/*", "architecture/*", "architecture/contracts",
+        "dev/*", "dev/interfaces", "test/*", "test/contract-feedback",
+        "deploy/*", "deploy/interface-needs", "monitor/*",
+        "cadex/drift", "cadex/gate", "conflict/*", "system/*"
+      ]
+    },
+    "related_packet_ids": {
+      "type": "array",
+      "items": { "type": "string", "format": "uuid" },
+      "description": "Stage Packet IDs relevant to this event."
+    },
+    "timestamp_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "priority": {
+      "type": "string",
+      "enum": ["low", "medium", "high", "blocking"]
+    },
+    "message": {
+      "type": "string",
+      "description": "Human-readable payload summary.",
+      "maxLength": 500
+    },
+    "payload": {
+      "type": "object",
+      "description": "Structured payload — schema depends on event_type."
+    },
+    "requires_ack": {
+      "type": "boolean",
+      "description": "Whether receiving agents must acknowledge this event.",
+      "default": false
+    },
+    "ledger_anchorable": {
+      "type": "boolean",
+      "description": "Whether this event should be included in the ledger audit trail.",
+      "default": false
+    }
+  },
+  "examples": [
+    {
+      "event_id": "evt_9001",
+      "event_type": "CONFLICT",
+      "project_id": "proj_payment_api_001",
+      "run_id": "run_2026_04_18_01",
+      "from_agent": "cadex",
+      "to": ["arch", "dev"],
+      "channel": "conflict/*",
+      "related_packet_ids": ["arch_pkt_007", "dev_pkt_012"],
+      "timestamp_utc": "2026-04-18T12:08:01Z",
+      "priority": "high",
+      "message": "Auth module uses session tokens but arch spec requires JWT. Conflict type: spec_mismatch.",
+      "payload": {
+        "conflict_type": "spec_mismatch",
+        "artifact_a": "arch_pkt_007",
+        "artifact_b": "dev_pkt_012",
+        "authority_agent": "arch",
+        "urgency": "high"
+      },
+      "requires_ack": true,
+      "ledger_anchorable": true
+    },
+    {
+      "event_id": "evt_9012",
+      "event_type": "DEPENDENCY_UPDATE",
+      "project_id": "proj_payment_api_001",
+      "run_id": "run_2026_04_18_01",
+      "from_agent": "arch",
+      "to": "broadcast",
+      "channel": "architecture/*",
+      "related_packet_ids": ["arch_pkt_008"],
+      "timestamp_utc": "2026-04-18T12:15:00Z",
+      "priority": "medium",
+      "message": "Architecture packet updated to v1.2.0. JWT confirmed, pool size 10/50. All dependents must reconcile.",
+      "payload": {
+        "old_version": "1.1.0",
+        "new_version": "1.2.0",
+        "changed_fields": ["auth_mechanism", "db_pool_size"],
+        "affected_stages": ["dev", "test", "deploy"]
+      },
+      "requires_ack": true,
+      "ledger_anchorable": false
+    }
+  ]
+}
